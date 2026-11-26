@@ -1,0 +1,55 @@
+# Demo stack: MySQL + backend + web UI. Start with ./demo-up.sh (it creates .env.demo and fills demo data).
+name: inventory-demo
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DEMO_DB_PASSWORD:?run ./demo-up.sh}
+      MYSQL_DATABASE: inventory_demo
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    volumes:
+      - demo-db:/var/lib/mysql
+
+  app:
+    build:
+      context: ./target
+      dockerfile_inline: |
+        FROM eclipse-temurin:17-jre
+        WORKDIR /app
+        COPY InventoryManager-0.0.1-SNAPSHOT.jar app.jar
+        RUN mkdir -p /app/storage/excelfiles
+        EXPOSE 8080
+        ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/inventory_demo
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DEMO_DB_PASSWORD}
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      SPRING_JPA_SHOW_SQL: "false"
+      JWT_SECRET: ${DEMO_JWT_SECRET}
+      JWT_EXPIRATION: "86400000"
+      FILE_SAVE_DIRECTORY: /app/storage/excelfiles
+      DROPBOX_APP_KEY: not-configured
+      DROPBOX_APP_SECRET: not-configured
+      DROPBOX_APP_REFRESH_TOKEN: not-configured
+      TZ: Europe/Kyiv
+    ports:
+      - "8080:8080"
+
+  web:
+    build: ./frontend
+    depends_on:
+      - app
+    ports:
+      - "3000:80"
+
+volumes:
+  demo-db:

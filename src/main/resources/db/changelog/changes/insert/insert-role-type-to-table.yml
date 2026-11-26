@@ -1,0 +1,49 @@
+databaseChangeLog:
+  - changeSet:
+      id: insert-role-type-to-table
+      author: IhorTrokhymchuk
+      changes:
+        - preConditions:
+            onFail: CONTINUE
+            sqlCheck:
+              expectedResult: 0
+              sql: SELECT COUNT(*) FROM role_types WHERE name = 'USER'
+          insert:
+            tableName: role_types
+            columns:
+              - column:
+                  name: id
+                  valueNumeric: 1
+              - column:
+                  name: name
+                  value: 'USER'
+
+        - preConditions:
+            onFail: CONTINUE
+            sqlCheck:
+              expectedResult: 0
+              sql: SELECT COUNT(*) FROM role_types WHERE name = 'EMPLOYEE'
+          insert:
+            tableName: role_types
+            columns:
+              - column:
+                  name: id
+                  valueNumeric: 2
+              - column:
+                  name: name
+                  value: 'EMPLOYEE'
+
+        - preConditions:
+            onFail: CONTINUE
+            sqlCheck:
+              expectedResult: 0
+              sql: SELECT COUNT(*) FROM role_types WHERE name = 'ADMIN'
+          insert:
+            tableName: role_types
+            columns:
+              - column:
+                  name: id
+                  valueNumeric: 3
+              - column:
+                  name: name
+                  value: 'ADMIN'
